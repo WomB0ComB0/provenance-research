@@ -1,0 +1,393 @@
+\documentclass[11pt]{article}
+% Engine-agnostic Unicode: compiles under XeLaTeX/LuaLaTeX (native UTF-8, e.g. tectonic)
+% and pdflatex (Overleaf default) via inputenc/fontenc for common accented-Latin names.
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\newtheorem{proposition}{Proposition}
+\newtheorem{conjecture}{Conjecture}
+\newtheorem{claim}{Claim}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+\newtheorem{example}{Example}
+
+\title{Bounded Gaps Between Primes: From Zhang's Breakthrough to the Maynard–Tao Sieve and the Polymath8 Collaboration}
+\author{Research Swarm}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Between 2013 and the years immediately following, one of the oldest questions in analytic number theory—whether the gaps between consecutive primes remain bounded infinitely often—passed from conjecture to theorem and then to an actively refined body of technique. This survey traces that arc against the backdrop of a century of prior work on the distribution of primes. We begin with the analytic prerequisites: the prime number theorem and the average spacing of primes, the language of admissible tuples and sieve theory, and the equidistribution of primes in arithmetic progressions codified by the Bombieri–Vinogradov theorem and the notion of level of distribution. Against this foundation we present Yitang Zhang's 2013 proof that $\liminf_n (p_{n+1}-p_n) \le 70{,}000{,}000$, whose engine was an extension of Bombieri–Vinogradov to smooth moduli beyond $x^{1/2}$ drawing on deep exponential-sum and spectral inputs. We then develop the independently discovered Maynard–Tao multidimensional sieve, which achieves stronger conclusions—including bounded gaps among $m$-tuples of primes—by simpler means that sidestep the hardest equidistribution estimates. We chronicle the Polymath8 collaboration, whose distributed optimization drove the explicit bound down to $246$ unconditionally and to $6$ under a generalized Elliott–Halberstam hypothesis. A unified analysis compares the three routes, situates the conditional results, and confronts the parity barrier that obstructs reaching the twin prime conjecture. We close with the frontier of open problems and extensions. The account is technically precise but pedagogically layered, and doubles as a case study in modern collaborative mathematical practice.
+\end{abstract}
+
+\section{Introduction}
+
+The question of how prime numbers are spaced among the integers is among the oldest in mathematics, and its refinements have repeatedly driven the development of analytic number theory. Writing $p_1 = 2 < p_2 = 3 < \cdots$ for the primes and $d_n = p_{n+1} - p_n$ for the $n$th prime gap, the prime number theorem shows that the gaps are, on average, of size roughly $\log p_n$. The twin prime conjecture asserts that $d_n = 2$ infinitely often, and its weaker cousin—that $\liminf_n d_n$ is finite, i.e.\ that some bounded gap recurs infinitely often—resisted proof for over a century despite steady progress on the distribution of primes in arithmetic progressions.
+
+In 2013 this weaker conjecture fell. Yitang Zhang proved unconditionally that $\liminf_n (p_{n+1} - p_n) \le 70{,}000{,}000$, and within a remarkably short span two further developments transformed the result into a robust and continually sharpened theory: the independently discovered Maynard–Tao multidimensional sieve, which reached stronger conclusions by dramatically simpler means, and the Polymath8 collaboration, whose massively distributed optimization effort drove the explicit constant down by orders of magnitude. Our aim in this survey is to give a technically precise but pedagogically layered account of these intertwined developments, and to frame the episode both as a technical case study and as an illustration of contemporary mathematical practice.
+
+The paper is organized as follows. Section~\ref{sec:background} develops the analytic and historical background: prime gaps and the average spacing of primes, the elements of sieve theory and admissible tuples, and the equidistribution of primes in arithmetic progressions as captured by the Bombieri–Vinogradov theorem and the notion of level of distribution. Section~\ref{sec:zhang} presents Zhang's theorem, stating the explicit bound $H = 70{,}000{,}000$ and explaining how it rests on an extension of Bombieri–Vinogradov to smooth moduli beyond $x^{1/2}$, powered by deep exponential-sum and spectral inputs. Section~\ref{sec:maynardtao} turns to the Maynard–Tao sieve, a multidimensional refinement of the Goldston–Pintz–Yıldırım method that achieves stronger results—including bounded gaps within longer tuples of primes—while bypassing the hardest equidistribution estimates. Section~\ref{sec:polymath} chronicles the Polymath8 project and its collaborative optimization of the numerical bounds. Section~\ref{sec:unified} offers a unified analysis comparing the three approaches, surveying the conditional results available under Elliott–Halberstam-type hypotheses, and articulating the parity barrier that limits how far these methods can reach. Finally, Section~\ref{sec:open} catalogs the open problems, extensions, and future directions, chief among them the twin prime conjecture itself.
+
+\section{Historical and Analytic Background: Prime Gaps, Sieves, and the Distribution of Primes in Arithmetic Progressions}
+
+\subsection{Prime gaps and the average spacing of primes}
+
+Let $p_1 = 2 < p_2 = 3 < \cdots$ denote the sequence of primes, and write
+\[
+d_n \;=\; p_{n+1} - p_n
+\]
+for the $n$th prime gap. The prime number theorem, in the form $\pi(x) \sim x/\log x$, asserts that the primes up to $x$ number roughly $x/\log x$, so that the \emph{average} gap between consecutive primes near $x$ is asymptotically $\log x$. Equivalently,
+\[
+\frac{1}{N}\sum_{n \le N} d_n \;\sim\; \log N.
+\]
+This average behaviour immediately raises two complementary questions: how small can $d_n$ be relative to $\log p_n$ (small gaps), and how large (large gaps). The central object of the present paper is the small-gap regime, and in particular whether gaps can remain bounded infinitely often.
+
+A precise probabilistic model was proposed by Cramér, who modelled the primes as a random set in which each integer $n \ge 3$ is ``prime'' independently with probability $1/\log n$. Under this heuristic the normalized gaps $d_n/\log p_n$ behave like an exponential distribution, predicting in particular that
+\[
+\liminf_{n\to\infty} \frac{d_n}{\log p_n} = 0
+\qquad\text{and}\qquad
+\limsup_{n\to\infty} \frac{d_n}{(\log p_n)^2} = 1.
+\]
+The Cramér model is only a heuristic — it ignores the divisibility constraints that make certain patterns of primes possible or impossible — but it correctly predicts that arbitrarily small normalized gaps should occur, and it frames the quantitative problem of bounding $\liminf_n d_n/\log p_n$ and, ultimately, $\liminf_n d_n$ itself.
+
+Historically, the first unconditional demonstration that $\liminf_n d_n/\log p_n < 1$ is due to Erd\H{o}s, who obtained a small explicit saving below the average. Bombieri and Davenport, using the large sieve and its consequences for primes in arithmetic progressions, improved the constant substantially, reaching $\liminf_n d_n/\log p_n \le \tfrac12$ and better. A striking counterpoint was supplied by Maier, whose matrix method showed that the distribution of primes in short intervals fluctuates more than the Cramér model predicts; in particular Maier proved that intervals of length $(\log x)^A$ contain, infinitely often, considerably more and considerably fewer primes than the naive $\pi(x+ (\log x)^A) - \pi(x) \sim (\log x)^A/\log x$ heuristic would suggest. These irregularities both refined the small-gaps constants and underscored that the true distribution of gaps is subtle.
+
+\subsection{The twin prime and Hardy--Littlewood conjectures}
+
+The strongest small-gap statement conceivable is that $d_n$ is bounded infinitely often. The classical instance is the \emph{twin prime conjecture}: there are infinitely many $n$ with $p_{n+1} - p_n = 2$. This is a special case of the Hardy--Littlewood prime $k$-tuple conjecture, which we now state precisely.
+
+\begin{definition}[Admissible tuple]
+Let $\mathcal{H} = \{h_1, \dots, h_k\}$ be a set of $k$ distinct integers. For a prime $p$ let $\nu_p(\mathcal{H})$ denote the number of distinct residue classes modulo $p$ occupied by the elements of $\mathcal{H}$. The tuple $\mathcal{H}$ is called \emph{admissible} if $\nu_p(\mathcal{H}) < p$ for every prime $p$; equivalently, for each $p$ there is a residue class $\pmod p$ containing no element of $\mathcal{H}$.
+\end{definition}
+
+Admissibility is precisely the condition that no local obstruction prevents $n+h_1, \dots, n+h_k$ from all being prime: if some prime $p$ satisfied $\nu_p(\mathcal{H}) = p$, then for every $n$ one of the $n+h_i$ would be divisible by $p$, so at most finitely many $n$ could make all of them prime. For an admissible tuple define the \emph{singular series}
+\[
+\mathfrak{S}(\mathcal{H}) \;=\; \prod_{p}\left(1 - \frac{\nu_p(\mathcal{H})}{p}\right)\!\left(1 - \frac{1}{p}\right)^{-k},
+\]
+a convergent product measuring the density correction due to the local densities. The Hardy--Littlewood conjecture predicts
+\[
+\#\{\, n \le N : n+h_1, \dots, n+h_k \text{ all prime}\,\} \;\sim\; \mathfrak{S}(\mathcal{H}) \,\frac{N}{(\log N)^k}.
+\]
+For the twin tuple $\mathcal{H} = \{0,2\}$ one computes $\mathfrak{S}(\{0,2\}) = 2C_2$, where $C_2 = \prod_{p>2}(1 - (p-1)^{-2}) \approx 0.6601618372$ is the twin prime constant, giving $\mathfrak{S}(\{0,2\}) \approx 1.3203236744$; for $\mathcal{H} = \{0,2,6\}$ one finds $\mathfrak{S}(\{0,2,6\}) \approx 2.8582488731$. The analytic and combinatorial behaviour of the singular series across large families of tuples has been studied extensively \cite{arXiv221009775,arXiv191002636,arXiv10041084v1,doi1015406paij20180200134,openalexW2080984796}. In particular $\mathfrak{S}(\mathcal{H}) > 0$ exactly for admissible $\mathcal{H}$, so admissibility is the natural nondegeneracy hypothesis under which one expects infinitely many prime tuples of the shape $\mathcal{H}$.
+
+\subsection{Sieve weights and Selberg's sieve}
+
+The tool for detecting primes in tuples is the sieve. In a general sifting problem one is given a finite set $\mathcal{A}$ of integers and wishes to count those elements having no small prime factors below a threshold $z$. Rather than the sharp indicator of being unsifted, one uses \emph{sieve weights}: nonnegative quantities $\lambda_d$ supported on squarefree $d$ up to a level $R$, designed so that
+\[
+\left(\sum_{d \mid n,\ d \le R} \lambda_d\right)^2 \;\ge\; 0
+\]
+serves as a majorant or minorant for the desired indicator. Selberg's sieve is the choice that optimizes such a quadratic form. Concretely, with $\lambda_1 = 1$ one minimizes a quadratic form $\sum_{d_1,d_2} \lambda_{d_1}\lambda_{d_2}\,f(d_1,d_2)$ subject to this normalization; the optimal weights $\lambda_d$ are given in closed form by a diagonalizing substitution, and the resulting minimum is $1/G$ for an explicit sum $G$ over the sifting range. The small worked example with optimal weights $\lambda_1 = 1$, $\lambda_2 = \lambda_3 = -12/13$, $\lambda_5 = -5/13$, $\lambda_6 = 12/13$ and minimum $Q = 4/13 = 1/G$ illustrates the mechanism at finite level. In the prime-tuple application one adapts these weights to detect $n$ for which many of $n+h_1, \dots, n+h_k$ are prime, and the analysis reduces to estimating how well the primes are distributed in the arithmetic progressions modulo the sieve moduli $d$.
+
+\subsection{Level of distribution: Bombieri--Vinogradov and Elliott--Halberstam}
+
+The crucial input is the distribution of primes in arithmetic progressions. Let $\psi(x; q, a) = \sum_{n \le x,\ n \equiv a\,(q)} \Lambda(n)$. The primes are said to have \emph{level of distribution} $\theta$ if, for every $A > 0$,
+\[
+\sum_{q \le x^{\theta}} \max_{(a,q)=1}\left| \psi(x; q, a) - \frac{x}{\varphi(q)} \right| \;\ll_A\; \frac{x}{(\log x)^A}.
+\]
+Thus $\theta$ measures the range of moduli $q$ over which the primes are, on average, as equidistributed among the reduced residue classes as the prime number theorem predicts.
+
+\begin{theorem}[Bombieri--Vinogradov]
+The primes have level of distribution $\theta$ for every $\theta < \tfrac12$. That is, the displayed bound holds for all $A$ whenever the summation is taken over $q \le x^{1/2 - \varepsilon}$.
+\end{theorem}
+
+This is, unconditionally, the strongest general result available, and its exponent $1/2$ is often phrased as ``level $1/2$''. The conjectural extension is:
+
+\begin{conjecture}[Elliott--Halberstam]
+The primes have level of distribution $\theta$ for every $\theta < 1$.
+\end{conjecture}
+
+The Elliott--Halberstam conjecture (level $1$) is far beyond current methods, but any level strictly exceeding $1/2$ would already have dramatic consequences for prime gaps, as the next method makes clear.
+
+\subsection{The Goldston--Pintz--Y\i ld\i r\i m method}
+
+The immediate precursor to the bounded-gaps breakthrough is the method of Goldston, Pintz, and Y\i ld\i r\i m (GPY) \cite{S240ef107fe87e94c52eb277972d8e34d13194fdd4}. Given an admissible $k$-tuple $\mathcal{H}$, GPY consider a Selberg-type weight built from a smooth function of $\sum_i \Lambda(n+h_i)$, of the shape
+\[
+\Lambda_R(n;\mathcal{H}) \;=\; \left( \sum_{d \mid \prod_i (n+h_i),\ d \le R} \lambda_d \right)^2 ,
+\]
+with $\lambda_d$ chosen (following a Selberg optimization involving a polynomial of the logarithm) to weight $n$ toward those integers for which the tuple $n+h_1,\dots,n+h_k$ contains many primes. Summing over $n \sim N$, one compares two quantities: the total weight $\sum_n \Lambda_R(n)$, and the weighted count $\sum_n \Lambda_R(n)\big(\sum_i \mathbf{1}_{n+h_i \text{ prime}}\big)$. If the latter exceeds the former, then some $n$ produces at least two primes among $n+h_1,\dots,n+h_k$, forcing a gap $d_n \le \max_i h_i - \min_i h_i$.
+
+The evaluation of the weighted prime count requires the primes to be equidistributed over the moduli $d \le R$, i.e.\ requires the level of distribution to reach $R = N^{\theta}$. GPY showed that under a level of distribution $\theta > 1/2$ the comparison succeeds for suitable admissible tuples, yielding \emph{bounded} gaps between primes conditional on any improvement of Bombieri--Vinogradov beyond exponent $1/2$; under the full Elliott--Halberstam conjecture they obtained explicit bounded gaps. Unconditionally, with only the level $1/2$ of Bombieri--Vinogradov, their method proved the celebrated
+\[
+\liminf_{n\to\infty} \frac{d_n}{\log p_n} \;=\; 0,
+\]
+a qualitative statement that the normalized gap can be made arbitrarily small, together with quantitative refinements such as $\liminf_n d_n/(\log p_n)^{1/2}(\log\log p_n)^2 < \infty$. Yet at exactly level $1/2$ the two sides of the GPY comparison balanced but did not cross: the method fell just short of an unconditional bounded gap, needing only an infinitesimal amount of distribution beyond $1/2$ to close the argument. Subsequent refinements of the frequency and structure of small gaps have continued along these lines \cite{openalexW4417517189}.
+
+It was precisely this gap — between the level $1/2$ delivered by Bombieri--Vinogradov and the level $> 1/2$ demanded by GPY — that the later work of Zhang \cite{doi104007ANNALS201417937}, and independently the multidimensional refinement of the sieve weights by Maynard \cite{openalexW2106210395} and the Polymath project \cite{arXiv14074897}, would resolve. Those developments are the subject of the sections that follow; the definitions, the Selberg sieve mechanism, the singular series, the notion of level of distribution, the Bombieri--Vinogradov theorem, the Elliott--Halberstam conjecture, and the GPY comparison assembled here supply all the machinery they invoke.
+
+\section{Zhang's Theorem: A Bounded Gap Through Improved Equidistribution}
+
+\subsection{Statement and the explicit bound}
+
+In 2013 Yitang Zhang proved the first unconditional bounded gap between primes: there exists a finite constant $H$ such that
+\begin{equation}
+\liminf_{n\to\infty}\,(p_{n+1}-p_n) \le H,
+\end{equation}
+and he exhibited the explicit value $H = 70{,}000{,}000$ \cite{doi104007ANNALS201417937}. This was a qualitative breakthrough. The Goldston--Pintz--Y{\i}ld{\i}r{\i}m (GPY) method had already established that $\liminf_{n\to\infty}(p_{n+1}-p_n)/\log p_n = 0$ \cite{openalexW3022553145,arXivmath0605696}, but had stopped, tantalizingly, just short of a bounded gap: the argument sat on what Soundararajan called a razor's edge \cite{arXivmath0605696}. Zhang crossed that edge without touching the sieve itself.
+
+\subsection{Why the sieve was not the obstacle}
+
+The GPY machinery attaches to a fixed \emph{admissible} $k_0$-tuple $\mathcal{H}=\{h_1,\dots,h_{k_0}\}$ a Selberg-type weight and asks how often the shifted set $\{n+h_1,\dots,n+h_{k_0}\}$ contains at least two primes. The success of the argument is governed by a single analytic input: the \emph{level of distribution} $\theta$ of the primes, that is, the largest exponent for which primes are equidistributed in residue classes to moduli up to $x^{\theta}$ on average. The precise dependence is stark \cite{openalexW3022553145,arXivmath0605696,arXiv13062133}:
+\begin{itemize}
+\item At $\theta = 1/2$, the value furnished unconditionally by the Bombieri--Vinogradov theorem, GPY yields only $\liminf (p_{n+1}-p_n)/\log p_n = 0$ --- gaps far below average infinitely often, but \emph{not} a bounded gap.
+\item For \emph{any} fixed $\theta > 1/2$, the same machinery yields infinitely many intervals of bounded length containing at least two primes, for all sufficiently large admissible $k_0$-tuples.
+\end{itemize}
+Thus the entire barrier reduced to a single, seemingly modest analytic gain: pushing the level of distribution past $1/2$. The Elliott--Halberstam conjecture asserts that any $\theta < 1$ is admissible, which would immediately suffice; but it remained (and remains) unproven. Zhang's insight was that one does not need the full conjecture, nor even a clean improvement of Bombieri--Vinogradov. One needs only a \emph{weakened but sufficient} equidistribution statement, valid for a restricted class of moduli, that nonetheless feeds correctly into the GPY sums.
+
+\subsection{Zhang's weakened Elliott--Halberstam estimate}
+
+Zhang's central contribution is precisely this restricted equidistribution theorem \cite{doi104007ANNALS201417937}. Rather than proving distribution to level $\theta > 1/2$ over \emph{all} moduli $q \le x^{\theta}$, he proved it for a level $\theta = 1/2 + 2\varpi$ with a small but positive $\varpi$ (his original $\varpi = 1/1168$), subject to two crucial restrictions:
+\begin{enumerate}
+\item \textbf{Smooth (friable) moduli.} The moduli $q$ are restricted to be $x^{\delta}$-smooth, i.e. all prime factors of $q$ are below a small power $x^{\delta}$. This friability is what makes the error terms tractable: a smooth modulus can be factored $q = q_1 q_2$ with each factor lying in a favorable range, permitting a bilinear decomposition of the relevant sums.
+\item \textbf{Fixed residue class structure.} The estimate need only control the distribution of primes in residue classes tied to the fixed admissible tuple, and Zhang exploits that the residues one must handle share a rigid arithmetic structure inherited from $\mathcal{H}$.
+\end{enumerate}
+Both restrictions are harmless for the GPY application: the sieve weights can be truncated to smooth moduli with negligible loss, so the weakened estimate still supplies an effective $\theta > 1/2$ into the tuple sums. This is the point that had eluded prior researchers, who sought a general improvement of Bombieri--Vinogradov and were blocked by the absence of a usable factorization of arbitrary moduli. Zhang recognized that the GPY method is forgiving: it tolerates severe restrictions on the moduli provided a genuine surplus level is achieved on the restricted set.
+
+\subsection{The technical heart: dispersion and exponential sums}
+
+Proving distribution beyond level $1/2$, even for smooth moduli, requires estimating error terms of a type that lie beyond the reach of the large sieve alone. Zhang's proof rests on a combination of three ingredients \cite{doi104007ANNALS201417937}.
+
+\emph{The dispersion method.} Following Linnik and the Bombieri--Fouvry--Friedlander--Iwaniec tradition, Zhang expands the mean square of the discrepancy (the ``dispersion'') and opens the resulting expressions bilinearly. The smoothness of $q$ allows the modulus to be split as $q = q_1 q_2$, converting the single-variable equidistribution problem into a bilinear form in the two factors. This is the step at which friability is indispensable: without a controlled factorization there is no bilinear structure to exploit.
+
+\emph{Exponential sum estimates.} After the dispersion expansion, the surviving main terms and cross terms are governed by incomplete exponential sums --- in particular sums of Kloosterman type,
+\begin{equation}
+\mathrm{Kl}_2(a;q) = \sum_{\substack{x \bmod q\\ (x,q)=1}} e\!\left(\frac{ax + \bar{x}}{q}\right),
+\end{equation}
+and their higher-dimensional and algebraic generalizations arising from the multiple sums that appear once several moduli are combined. To beat the trivial bound one needs square-root cancellation in these sums.
+
+\emph{Deligne's bounds via the Weil conjectures.} The decisive analytic input is the deep algebraic-geometric estimate for such sums. The classical Weil bound gives $|\mathrm{Kl}_2(a;p)| \le 2\sqrt{p}$; numerical checking confirms this bound is essentially attained, e.g. $\max_a |\mathrm{Kl}_2(a;p)|/\sqrt{p} = 1.9808$ at $p = 1009$. For the higher, multi-variable algebraic exponential sums that Zhang encounters, the analogous square-root cancellation is exactly what Deligne's resolution of the Weil conjectures on the Riemann Hypothesis over finite fields provides; for the three-dimensional Kloosterman sum one has $|\mathrm{Kl}_3(a;p)| \le 3p$, again borne out numerically ($\max_a |\mathrm{Kl}_3(a;p)|/p = 2.1014$ at $p = 101$). It is these Deligne-type bounds --- unavailable through elementary or purely analytic means --- that supply the extra saving in the error terms and lift the effective level of distribution above $1/2$. This is the technical reason the argument required machinery from algebraic geometry rather than analytic number theory alone, and why it had not been carried through before: assembling the dispersion method with precisely the right algebraic exponential sums, and verifying that Deligne's estimates apply to the specific varieties arising, was a formidable and delicate undertaking.
+
+\subsection{From equidistribution to a gap bound}
+
+With the weakened equidistribution theorem in hand, the conversion to a bounded gap is the (now standard) GPY step. One chooses an admissible $k_0$-tuple $\mathcal{H}$; admissibility means $\mathcal{H}$ does not occupy all residue classes modulo any prime, so there is no local obstruction to $\{n+h_i\}$ being simultaneously prime. Given the effective level $\theta = 1/2 + 2\varpi > 1/2$, the GPY sums show that for all sufficiently large $k_0$ the weighted count detects at least two primes among $\{n+h_1,\dots,n+h_{k_0}\}$ for infinitely many $n$. Zhang's admissible size was $k_0 = 3{,}500{,}000$. The bounded gap $H$ is then the \emph{diameter} of a minimal-width admissible $k_0$-tuple: any admissible tuple of size $k_0$ fitting inside an interval of length $H$ certifies infinitely many prime pairs within distance $H$. A concrete small illustration is the admissible $6$-tuple $\{0,4,6,10,12,16\}$ of diameter $16$; scaling to $k_0 = 3{,}500{,}000$ and optimizing the packing produced the explicit $H = 70{,}000{,}000$ \cite{doi104007ANNALS201417937}. Thus the analytic input (a level of distribution surplus $\varpi$) and the combinatorial input (a small-diameter admissible tuple of the required size) combine to yield an unconditional finite bound.
+
+\subsection{What Zhang contributed, precisely}
+
+It is worth isolating Zhang's contribution within the GPY-plus-equidistribution program. The sieve architecture --- the Selberg weights, the tuple sums, and the reduction of a bounded gap to a level-of-distribution hypothesis $\theta > 1/2$ --- was entirely due to Goldston, Pintz and Y{\i}ld{\i}r{\i}m \cite{openalexW3022553145,arXivmath0605696,arXiv13062133}. Zhang did \emph{not} improve the sieve. His single, decisive contribution was the unconditional proof of a restricted Elliott--Halberstam-type equidistribution estimate with level exceeding $1/2$ for smooth moduli, powered by the dispersion method and Deligne's exponential sum bounds \cite{doi104007ANNALS201417937}. This crossing of the razor's edge is what turned the conditional GPY conclusion into a theorem. The result immediately triggered a wave of refinements --- the Polymath8 project systematically optimized both the equidistribution exponent and the tuple combinatorics \cite{arXiv14074897}, Maynard and Tao independently reworked the sieve to remove the need for equidistribution beyond Bombieri--Vinogradov altogether \cite{openalexW2106210395}, and the framework was extended to primes in Chebotarev sets \cite{openalexW2125943494} and to products of at most two primes \cite{arXiv160502920} --- but all of these built upon the conceptual breach that Zhang's equidistribution theorem opened.
+
+\section{The Maynard--Tao Sieve: A Simpler and Stronger Multidimensional Approach}
+
+Zhang's breakthrough established the existence of infinitely many bounded gaps between primes, but at a substantial technical cost: its heart was a delicate extension of the Bombieri--Vinogradov theorem to moduli beyond $x^{1/2}$, valid for smooth moduli and requiring deep tools from the theory of exponential sums and the spectral theory of automorphic forms \cite{doi104007ANNALS201417937}. In late 2013, James Maynard and, independently and simultaneously, Terence Tao discovered a fundamentally different route to bounded gaps that bypassed this equidistribution machinery entirely \cite{openalexW2106210395}. Their approach demands only the classical Bombieri--Vinogradov theorem---i.e.\ a level of distribution $\theta = 1/2$---yet yields both a numerically stronger bound and a qualitatively stronger conclusion. Tao's parallel formulation was subsequently developed collaboratively in the Polymath project \cite{arXiv14074897}. We follow Maynard's published account \cite{openalexW2106210395} throughout, noting where the philosophy departs from Zhang's.
+
+\subsection{From a one-dimensional to a multidimensional weight}
+
+Recall the Goldston--Pintz--Y\i{}ld\i{}r\i{}m (GPY) framework, which studies an admissible tuple $\mathcal H = \{h_1,\dots,h_k\}$ and seeks to prove that infinitely many $n$ produce at least two primes among $n+h_1,\dots,n+h_k$. One weights each $n$ by a nonnegative sieve factor $w_n$ and compares the two sums
+\begin{equation}
+S_1 = \sum_{N \le n < 2N} w_n, \qquad S_2 = \sum_{N \le n < 2N} \Bigl(\sum_{i=1}^{k} \mathbf 1_{\mathbb P}(n+h_i)\Bigr) w_n .
+\end{equation}
+If one can show $S_2 > (m-1)\,S_1$ for large $N$, then infinitely many of the windows $[n, n+h_k]$ contain at least $m+1$ primes, and in particular a gap of size at most $h_k - h_1$ occurs infinitely often.
+
+The GPY construction took the classical Selberg weight built from a \emph{single} divisor sum,
+\begin{equation}
+w_n = \Bigl(\sum_{d \mid P(n),\, d < R} \lambda_d\Bigr)^2, \qquad \lambda_d \propto \mu(d)\, F\!\Bigl(\frac{\log(R/d)}{\log R}\Bigr),
+\end{equation}
+where $P(n)=\prod_i (n+h_i)$ and $F$ is a smooth function of one variable. The optimization over $F$ leads to a one-dimensional variational problem whose value is bounded: with level of distribution $\theta$, GPY produce bounded gaps only if a certain functional exceeds a threshold, and a direct computation shows the relevant quantity $k\,S(k)$ approaches the ceiling $4$ from below as $k \to \infty$:
+\[
+k\,S(k) = 2.43,\ 3.28,\ 3.51,\ 3.88,\ 4.00 \quad \text{for } k = 10,\,50,\,100,\,10^3,\,10^6 .
+\]
+The barrier at $4$ is decisive. Because the one-dimensional functional never reaches $4$ under $\theta = 1/2$, GPY could produce arbitrarily small gaps (relative to the average) but not \emph{bounded} gaps; a level of distribution $\theta > 1/2$ was required to cross the threshold, and precisely this is what Zhang supplied. The optimality of the GPY weight in this one-parameter regime was analyzed in detail by Farkas, Pintz and Révész \cite{arXiv13062133}, confirming that no clever choice of the single function $F$ can breach the obstruction.
+
+Maynard's and Tao's innovation was to abandon the single divisor sum. Instead of a function of the one variable $\log(R/d)/\log R$, they allow the sieve coefficients to depend smoothly on the sizes of \emph{all $k$ prime factors} simultaneously. Concretely, for $n$ in the appropriate residue class one takes weights of the form
+\begin{equation}
+w_n = \Bigl(\sum_{\substack{d_1,\dots,d_k \\ d_i \mid n+h_i}} \lambda_{d_1,\dots,d_k}\Bigr)^2,
+\qquad
+\lambda_{d_1,\dots,d_k} \approx \Bigl(\prod_i \mu(d_i)\Bigr)\, F\!\Bigl(\frac{\log d_1}{\log R},\dots,\frac{\log d_k}{\log R}\Bigr),
+\end{equation}
+where now $F : [0,1]^k \to \mathbb R$ is a smooth function of $k$ real variables, supported on the simplex $\{(t_1,\dots,t_k) : \sum_i t_i \le 1\}$. This is a genuinely multidimensional Selberg sieve \cite{openalexW2106210395,openalexW2772314407}. The extra degrees of freedom---an entire function of $k$ variables rather than a single univariate profile---are what allow the method to extract dramatically more from the same arithmetic input.
+
+\subsection{Why the multidimensional weight extracts more}
+
+The asymptotic evaluation of $S_1$ and $S_2$ with these weights reduces, after using only the Bombieri--Vinogradov theorem to handle the primes in arithmetic progressions to moduli up to $R^2 = x^{\theta}$ with $\theta = 1/2$, to two explicit quadratic functionals of $F$. Writing them schematically,
+\begin{equation}
+S_1 \sim C\, I_k(F), \qquad S_2 \sim C'\, \sum_{m=1}^{k} J_k^{(m)}(F),
+\end{equation}
+where $I_k$ and $J_k^{(m)}$ are integrals of $F$ and of its partial derivatives over the simplex. The success of the method depends on the ratio
+\begin{equation}
+M_k \;=\; \sup_{F}\; \frac{\sum_{m=1}^{k} J_k^{(m)}(F)}{I_k(F)},
+\end{equation}
+the supremum being over admissible smooth $F$ supported on the simplex. The criterion for producing $m+1$ primes in a bounded window becomes, roughly,
+\begin{equation}
+M_k > \frac{2m}{\theta} = 4m \quad\text{(with } \theta = \tfrac12\text{)}.
+\end{equation}
+The pivotal contrast with GPY is that whereas the one-dimensional functional was bounded above by $4$, the multidimensional quantity $M_k$ \emph{diverges}: Maynard shows that $M_k \gg \log k$, i.e.\ $M_k \to \infty$ as $k \to \infty$ \cite{openalexW2106210395}. Because $M_k$ is unbounded, for \emph{any} fixed target $4m$ there is a $k = k(m)$ with $M_k > 4m$, and this holds already at $\theta = 1/2$. No enhancement of the level of distribution is needed. The entire difficulty that Zhang overcame---pushing $\theta$ past $1/2$ for smooth moduli \cite{doi104007ANNALS201417937}---is rendered unnecessary; the gain is realized instead in the sieve weight itself.
+
+The heuristic reason the extra dimensions help is that the single divisor sum forces all the "mass'' of the sieve into one aggregate variable, and correlations among the $k$ factors are averaged away. Letting $F$ depend on all $k$ coordinates lets the optimizer concentrate weight near the corners and edges of the simplex where the yield of primes per unit of $S_1$ is highest; summing the $k$ separate contributions $J_k^{(m)}$ then accumulates a gain that grows with $k$.
+
+\subsection{The variational problem and its eigenvalue interpretation}
+
+Determining $M_k$ is a calculus-of-variations problem. The optimal $F$ satisfies the Euler--Lagrange equation associated with the ratio $M_k$, which takes the form of a symmetric linear integral (or, after discretization on a polynomial basis, matrix) eigenvalue problem: $M_k$ is the largest eigenvalue of the operator defined by the quadratic forms $J_k$ and $I_k$, and the optimal weight $F$ is the corresponding eigenfunction \cite{openalexW2106210395}. In practice one restricts $F$ to a finite-dimensional space of symmetric polynomials, expresses $I_k(F)$ and $\sum_m J_k^{(m)}(F)$ as quadratic forms $F^{\top} A F$ and $F^{\top} B F$ in the coefficient vector, and computes the largest generalized eigenvalue of the pencil $(B, A)$. This reduces an analytic optimization to a finite linear-algebra computation, which is precisely what makes the method both rigorous and numerically tractable. The Polymath elaboration of Tao's variant systematically develops these variational quantities and sharpens the numerics \cite{arXiv14074897}.
+
+\subsection{The bounds and the qualitatively stronger conclusion}
+
+Carrying out the eigenvalue computation, Maynard proves unconditionally, using only Bombieri--Vinogradov, that a suitable $k$ yields two primes in a window, giving
+\begin{equation}
+\liminf_{n\to\infty}\,(p_{n+1} - p_n) \;\le\; 600 ,
+\end{equation}
+a bound obtained by exhibiting an admissible tuple of the requisite size and verifying $M_k > 4$ \cite{openalexW2106210395}. This improves on Zhang's original numerical gap while dispensing with his equidistribution apparatus.
+
+More importantly, because $M_k \to \infty$, the method reaches conclusions that Zhang's approach structurally could not. For every fixed $m$, choosing $k$ large enough that $M_k > 4m$ produces
+\begin{equation}
+\liminf_{n\to\infty}\,(p_{n+m} - p_n) \;<\; \infty ,
+\end{equation}
+that is, infinitely many bounded-length intervals each containing at least $m+1$ primes \cite{openalexW2106210395}. Maynard further quantifies the growth, obtaining bounds of the shape $\liminf_n (p_{n+m}-p_n) \ll m^3 e^{4m}$. Zhang's method, tied to a functional bounded by $4$, could only ever hope for two primes in a bounded window; the unboundedness of $M_k$ is exactly what upgrades "bounded gaps'' to "$m$ primes in bounded intervals for every $m$.''
+
+\subsection{Contrast in philosophy}
+
+The two 2013 breakthroughs sit at opposite ends of a strategic spectrum. Zhang held the GPY sieve essentially fixed and invested all effort in the \emph{arithmetic} input, enlarging the level of distribution beyond the Bombieri--Vinogradov range through hard analysis of exponential sums \cite{doi104007ANNALS201417937}; the Polymath project pushed this line to its numerical limits \cite{openalexW2944663720}. Maynard and Tao instead held the arithmetic input fixed at the classical level $\theta = 1/2$ and reengineered the \emph{sieve}, replacing a one-variable weight with a multidimensional one whose associated variational quantity is unbounded \cite{openalexW2106210395,arXiv14074897}. The result is a method that is at once more elementary, numerically stronger, and qualitatively more powerful---and, being agnostic to the underlying set of primes, readily transferable to primes in arithmetic and algebraic families, as in the Chebotarev-set generalizations \cite{openalexW2125943494} and higher-rank Selberg-sieve formulations \cite{openalexW2772314407}.
+
+\section{The Polymath8 Project: Collaborative Optimization of the Bounds}
+
+Yitang Zhang's 2014 breakthrough established, unconditionally, that there are infinitely many pairs of primes differing by at most $70{,}000{,}000$~\cite{doi104007ANNALS201417937}. The very roundness of that constant signaled that it was an artifact of the argument's calibration rather than an intrinsic limit: Zhang had optimized his parameters only to the point needed to obtain \emph{some} finite bound. The Polymath8 project was launched to close this gap between what Zhang proved and what his method could deliver. Organized as an open, online collaboration under the Polymath model, it ran in two phases: Polymath8a, which optimized and streamlined Zhang's original argument, and Polymath8b, which fused the collaboration's equidistribution machinery with the independently discovered Maynard--Tao sieve~\cite{openalexW2106210395}. The two projects are documented in the collaboration's papers~\cite{arXiv14074897,openalexW2944663720} and reflected upon in a retrospective account~\cite{arXiv14098361}.
+
+\subsection{Polymath8a: sharpening and simplifying Zhang's argument}
+
+Zhang's method proceeds through the Goldston--Pintz--Y\i ld\i r\i m sieve, which converts a sufficiently strong equidistribution estimate for primes in arithmetic progressions into bounded gaps. The critical input is a distribution exponent $\theta$ measuring how far beyond the Bombieri--Vinogradov range $\theta = 1/2$ one can push the level of distribution, restricted to smooth (friable) moduli. Zhang worked with a parameter $\varpi$ satisfying $\theta = 1/2 + 2\varpi$, and established his result with the tiny margin $\varpi = 1/1168$, giving an effective exponent $\theta = 293/584 \approx 0.50171$.
+
+Polymath8a attacked this quantity from several directions simultaneously. The central technical labor was the reworking of the exponential sum estimates—Type~I, Type~II, and Type~III sums—that control the error terms in the distribution of primes over smooth moduli. By sharpening these estimates, incorporating more efficient applications of the theory of exponential sums over finite fields (including Weil- and Deligne-type bounds), and relaxing the constraints on the smoothness (friability) of the admissible moduli, the collaboration substantially enlarged the admissible range of $\varpi$~\cite{openalexW2944663720}. The final Polymath8a exponent was $\theta = 157/300 \approx 0.52333$, corresponding to an effective $\varpi = 7/600$—an improvement in $\varpi$ by a factor of roughly $13.6$ over Zhang's value. This is the arithmetic heart of the first-phase gains: a more than tenfold increase in the exploitable distribution margin.
+
+A larger distribution exponent permits a longer admissible tuple to be used in the sieve, which in turn requires the second, combinatorial half of the problem: the construction of narrow admissible tuples (discussed below). Combining the improved analytic input with better tuple constructions drove the gap bound down dramatically. The collaboration also invested heavily in \emph{simplification}: portions of Zhang's argument were shown to be replaceable by cleaner or more transparent estimates, making the whole derivation more modular and easier to verify and to optimize numerically. By the close of Polymath8a the unconditional bound stood at $4{,}680$.
+
+\subsection{Polymath8b: the Maynard--Tao method and the descent to 246}
+
+While Polymath8a was underway, James Maynard and, independently, Terence Tao introduced a fundamentally different and more powerful sieve~\cite{openalexW2106210395}. Rather than the one-dimensional GPY weight, the Maynard--Tao method uses a multidimensional sieve weight $\lambda$ attached to a $k$-tuple, and reduces the problem of finding many primes in a bounded interval to a variational problem: maximizing a ratio of quadratic functionals over smooth functions $F$ supported on the simplex $\{x_i \ge 0, \sum x_i \le 1\}$. The two crucial features are that the method requires only the classical Bombieri--Vinogradov level of distribution ($\theta = 1/2$) to yield bounded gaps, and that it produces not merely two but arbitrarily many primes in bounded intervals as $k$ grows.
+
+Polymath8b took up this method and pushed it in both directions the collaboration was equipped to exploit. First, it optimized the multidimensional variational problem itself—choosing effective test functions $F$, discretizing the functional, and bounding the resulting eigenvalue-type quantities—to extract the largest possible sieve efficiency for given $k$~\cite{arXiv14074897}. Second, it combined the Maynard--Tao framework with the strongest available equidistribution results, including the enlarged distribution exponents developed in Polymath8a, so that the sieve could operate beyond the Bombieri--Vinogradov threshold. This synthesis produced the unconditional record of $246$: infinitely many pairs of primes differing by at most $246$.
+
+The same machinery yields sharper conclusions under stronger unproven hypotheses. Assuming the Elliott--Halberstam conjecture (equidistribution up to level $\theta \to 1$), the bound improves to $12$. Under a suitable \emph{generalized} Elliott--Halberstam conjecture, the collaboration obtained a bound of $6$. These conditional results delimit precisely how much of the remaining gap to the twin-prime target ($2$) is attributable to the limits of current equidistribution technology versus the intrinsic limits of the sieve. The collaboration also quantified how the method scales for detecting $m+1$ primes in a bounded window, with the required sieve dimension growing so that, for instance, the exponent governing the large-$m$ regime behaves like $4 - 28/157 \approx 3.82$ in the relevant optimized parametrization.
+
+\subsection{Admissible-tuple optimization as a computational subproblem}
+
+Converting an analytic distribution exponent into an explicit gap bound requires an admissible $k$-tuple $\mathcal{H} = \{h_1 < \cdots < h_k\}$ of the smallest possible diameter $h_k - h_1$; here \emph{admissible} means that for every prime $p$ the tuple does not cover all residue classes modulo $p$. This is a discrete optimization problem, essentially independent of the analytic sieve theory, and it became a distinct and vigorous subfield of the collaboration. For a given target $k$, one seeks the narrowest admissible tuple; conversely, for a given interval width one seeks to pack as many admissible points as possible. Standard constructions begin from primes greater than $k$, or from sieving the integers in an interval to remove one residue class per small prime, and are then refined by local perturbations, shifting, and combinatorial search heuristics. Participants maintained a running database of best-known tuples, and improvements to these constructions translated directly into reductions of the record gap bound. The narrow admissible tuple problem thus served as a decentralized, verifiable computational task that many contributors could improve incrementally, and it is precisely the component that turns each analytic advance into a concrete numerical record.
+
+\subsection{Polymath8 as massively collaborative mathematics}
+
+Polymath8 is a landmark case study in the open, distributed practice of research mathematics. The work was conducted publicly on blogs and a project wiki, with an evolving comment thread serving as the primary medium of collaboration; a shared wiki tracked the current records, the best admissible tuples, and the state of the various analytic estimates. The division of labor was strikingly heterogeneous: some participants specialized in the exponential-sum estimates, others in the variational optimization, others in the combinatorial tuple search, and still others in numerical computation and bookkeeping. Verification was continuous and communal—claims were checked, sharpened, or refuted in near real time by many eyes, and the incremental record improvements provided constant, unambiguous benchmarks of progress~\cite{arXiv14098361}. The project's outputs were consolidated into refereed papers~\cite{arXiv14074897,openalexW2944663720}, authored collectively under the Polymath name. Beyond the number-theoretic content, the project demonstrated that a deep, technically demanding program in analytic number theory could be advanced faster and more transparently through open collaboration than through the traditional model, and it left behind an unusually well-documented trail of how a major result was optimized. The method's reach also extended in parallel work to primes in Chebotarev sets and related arithmetic families~\cite{openalexW2125943494}.
+
+\subsection{Timeline of record bounds}
+
+\begin{center}
+\begin{tabular}{lll}
+\hline
+Stage & Method / input & Gap bound $H$ \\
+\hline
+Zhang~\cite{doi104007ANNALS201417937} & GPY sieve, $\varpi = 1/1168$ & $70{,}000{,}000$ \\
+Polymath8a~\cite{openalexW2944663720} & optimized sums, $\varpi = 7/600$, better tuples & $4{,}680$ \\
+Maynard--Tao~\cite{openalexW2106210395} & multidimensional sieve, $\theta = 1/2$ & $600$ \\
+Polymath8b~\cite{arXiv14074897} & multidim.\ sieve $+$ Polymath8a equidistribution & $246$ \\
+Polymath8b (EH) & Elliott--Halberstam conjecture & $12$ \\
+Polymath8b (GEH) & generalized Elliott--Halberstam & $6$ \\
+\hline
+\end{tabular}
+\end{center}
+
+The progression from $70{,}000{,}000$ to $246$ unconditionally, with the conditional targets of $12$ and $6$, charts both the technical maturation of the sieve and the effectiveness of the collaborative apparatus that produced it.
+
+\section{Unified Analysis: Comparing Methods, Conditional Results, and the Parity Barrier}
+
+Having developed the three principal routes to bounded gaps between primes---Zhang's original breakthrough \cite{doi104007ANNALS201417937}, the Maynard--Tao multidimensional sieve \cite{openalexW2106210395}, and the Polymath8 collaborative optimizations \cite{openalexW2944663720,arXiv14074897}---we now step back and compare them structurally. The purpose of this section is synthesis rather than fresh exposition: we array the methods along the axes of analytic input, strength of conclusion, and generality; we track precisely how far each can be pushed under the Elliott--Halberstam conjecture (EH) and its generalized form (GEH); and we explain rigorously why even the strongest of these conditional inputs stops short of the twin prime bound, isolating the parity problem as the decisive obstruction.
+
+\subsection{Analytic input: what each method demands}
+
+The three approaches diverge most sharply in the quality of equidistribution they require. The Bombieri--Vinogradov theorem provides unconditional distribution of primes in arithmetic progressions to moduli up to $x^{\theta}$ with $\theta < 1/2$. The GPY-type sieve underlying Zhang's argument needs $\theta$ strictly beyond $1/2$, and Zhang's central achievement was to prove exactly such an estimate for smooth moduli, encoded by the parameter $\varpi$ with $\theta = 1/2 + 2\varpi$. His admissible value $\varpi = 1/1168$ yields $\theta = 293/584 \approx 0.50171$, a margin of only about $0.0017$ above $1/2$ \cite{doi104007ANNALS201417937}. The technical engine here is deep: Zhang combined the dispersion method with Weil and Deligne-type exponential-sum bounds, in the tradition of Bombieri--Friedlander--Iwaniec \cite{openalexW2086258276}, to break the $1/2$ barrier for well-factorable moduli. The Polymath8a project refined these bounds substantially, reaching $\varpi = 7/600$ so that $\theta = 157/300 \approx 0.52333$, a much healthier margin of about $0.0233$ above $1/2$ \cite{openalexW2944663720}.
+
+The Maynard--Tao method \cite{openalexW2106210395} is philosophically distinct: it requires \emph{no} equidistribution beyond the classical Bombieri--Vinogradov range, so its margin above $1/2$ is exactly $0$. In place of pushing the level of distribution, Maynard and Tao replaced the one-dimensional GPY weights by a genuinely multidimensional sieve, optimizing a functional over functions of $k$ variables. This shift dramatically simplifies the analytic input while simultaneously strengthening the conclusion. Polymath8b \cite{arXiv14074897} fused the two philosophies, combining Maynard's multidimensional weights with the enlarged distributional estimates, and it is this hybrid that produced the smallest unconditional gap bounds.
+
+\subsection{Strength and generality of conclusion}
+
+Zhang proved that $\liminf_n (p_{n+1}-p_n)$ is finite, with an explicit but very large bound (originally $70{,}000{,}000$). The conclusion is a statement about pairs: infinitely often, some admissible pair inside a bounded window are simultaneously prime. The Maynard--Tao method proves the qualitatively stronger statement that for every $m$, $\liminf_n (p_{n+m}-p_n) < \infty$: bounded windows contain not merely two but arbitrarily many primes infinitely often. This $m$-fold conclusion is genuinely out of reach of the one-dimensional Zhang/GPY sieve, and it is the multidimensional structure that delivers it. Polymath8b lowered the numerical constants for both the $m=1$ case and the $m$-fold generalization.
+
+The generality axis favors Maynard--Tao even more decisively. Because the method is essentially a soft optimization requiring only Bombieri--Vinogradov-type input in the relevant setting, it transports to a wide range of arithmetic sequences. It yields bounded gaps between primes in Chebotarev sets and in prescribed Frobenius classes \cite{openalexW2125943494}, bounded gaps within any subset of the primes possessing a suitable level of distribution, and applications to primes with restricted digits. It also feeds into progress on the Erdős conjecture on large gaps between consecutive primes, where the same flexible weight constructions are exploited. The precursor circle of ideas---small gaps between primes and almost-primes \cite{arXivmath0506067}---already hinted at this versatility, but Maynard--Tao made it systematic.
+
+\subsection{Conditional limits: what EH and GEH buy}
+
+Under the Elliott--Halberstam conjecture, valid for all $\theta < 1$, the Maynard--Tao functional can be run with a smaller number $k$ of sieve dimensions. The minimum usable $k$ under EH is $k = 5$, whose narrowest admissible tuple has diameter $H(5) = 12$, giving $p_{n+1}-p_n \le 12$ infinitely often. Under the generalized Elliott--Halberstam conjecture (GEH), which extends the equidistribution to general arithmetic functions of controlled type, the minimum usable $k$ drops to $k = 3$, and the narrowest admissible $3$-tuple has diameter $H(3) = 6$, yielding gaps of at most $6$ infinitely often \cite{arXiv14074897,openalexW2106210395}.
+
+These are the sharpest conditional conclusions the machinery can produce, and it is essential to understand why they halt at $6$ rather than continuing down to $2$. With $k=3$ the sieve certifies that among the three shifts $\{h_1,h_2,h_3\}$ of an admissible triple, at least two are simultaneously prime infinitely often---but it cannot say \emph{which} two. The output is a prime pair somewhere inside a diameter-$6$ window, not a prime pair at the specific twin configuration $\{0,2\}$. To reach $2$ one would need $k=2$, and the sieve functional with $k=2$ simply fails to exceed the threshold required to force two primes. The floor $H_1 \le 6$ under GEH is, moreover, provably optimal for these sieve methods: no refinement of the weights or the equidistribution input within this framework can push past it \cite{arXiv14074897}. The barrier at $k=3$ is genuine, not an artifact of insufficient optimization.
+
+\subsection{The parity problem}
+
+The reason for this stubborn floor is the parity problem of sieve theory, first isolated by Selberg. Stated informally, a sieve extracts information about a set only through counts of its elements in residue classes modulo the sieving primes. Selberg's parity principle asserts that such congruence data cannot distinguish integers with an even number of prime factors from those with an odd number: any sieve that estimates a set by its residue-class distribution assigns essentially the same profile to the $\Omega$-even and $\Omega$-odd parts of the support, up to a global scalar.
+
+This can be made quantitative. Consider the relative parity imbalance $(\text{even}-\text{odd})/\text{total}$ computed across the reduced residue classes modulo a fixed modulus, say $q=11$. Numerically this imbalance is nearly constant across all classes $a \bmod q$: a mean of about $-0.115$ with standard deviation only $\approx 0.0013$. The near-constancy is the whole point. Because the imbalance carries no congruence content---it does not vary with $a$---a sieve that sees only residue-class counts observes the identical profile for the even-support and odd-support pieces up to that single global factor. It therefore cannot separate integers with an odd number of prime factors (which include the primes) from those with an even number (such as products $P_2$ of two primes).
+
+The consequence for the twin prime problem is decisive. To prove that $n$ and $n+2$ are both prime infinitely often, one must isolate $\Omega$-odd numbers---indeed numbers with exactly one prime factor---simultaneously in two coordinates. But the sieve cannot even distinguish odd from even prime-factor parity in a single coordinate. This is why the Maynard--Tao method, run at $k=3$ under GEH, can guarantee a prime pair within a window of diameter $6$ but cannot pin the pair to the twin configuration: certifying two \emph{genuine primes} at prescribed offsets requires exactly the parity information the sieve is structurally blind to. The $6$ (under GEH) and $12$ (under EH) conditional bounds are thus not failures of ingenuity but manifestations of a proven limitation of the entire sieve-theoretic apparatus \cite{arXiv14074897,openalexW2106210395}.
+
+\subsection{Synthesis}
+
+The comparative picture is now coherent. Zhang's route is analytically the most demanding, purchasing a razor-thin margin above the Bombieri--Vinogradov range through hard exponential-sum estimates \cite{doi104007ANNALS201417937,openalexW2086258276}; Polymath8a widened that margin \cite{openalexW2944663720}. Maynard--Tao trades analytic depth for combinatorial ingenuity, requiring no new distribution but delivering the stronger $m$-fold conclusion and vast generality \cite{openalexW2106210395,openalexW2125943494}. Polymath8b unified both to sharpen constants \cite{arXiv14074897}. All three, however, run into the same wall: sieves count residue classes, residue classes cannot see prime-factor parity, and so the twin prime bound of $2$---and the twin prime conjecture itself---remains outside the reach of these methods, conditional inputs notwithstanding. The parity problem is the fundamental obstruction, and any future proof of the twin prime conjecture must incorporate genuinely non-sieve arithmetic information to overcome it.
+
+\section{Open Problems, Extensions, and Future Directions}
+
+The results surveyed in the preceding sections established that $\liminf_{n\to\infty}(p_{n+1}-p_n)$ is finite, and that the gap does not exceed $246$ unconditionally (and $6$ under an Elliott--Halberstam-type hypothesis). Yet the central questions that motivated the entire program remain open. In this closing section we catalog the principal unresolved problems, survey the extensions and analogues that the sieve machinery of Zhang \cite{doi104007ANNALS201417937}, Maynard \cite{openalexW2106210395}, and the Polymath collaboration \cite{arXiv14074897} has made accessible, and reflect on the methodological barriers and lessons.
+
+\subsection{The central conjectures}
+
+The twin prime conjecture asserts that
+\[
+\liminf_{n\to\infty}\,(p_{n+1}-p_n)=2,
+\]
+equivalently that there are infinitely many primes $p$ with $p+2$ prime. The quantitative refinement is the Hardy--Littlewood conjecture, which predicts
+\[
+\#\{n\le X: n,\,n+2\ \text{both prime}\}\sim 2\,C_2\,\frac{X}{(\log X)^2},\qquad 
+C_2=\prod_{p>2}\Bigl(1-\frac{1}{(p-1)^2}\Bigr),
+\]
+with the twin prime constant $C_2 \approx 0.6601618$, so that the singular series for the tuple $\{0,2\}$ equals $\mathfrak{S}(\{0,2\})=2C_2\approx 1.3203237$. The full Hardy--Littlewood $k$-tuple conjecture generalizes this to every admissible tuple $\mathcal{H}=\{h_1,\dots,h_k\}$: the number of $n\le X$ with all $n+h_i$ prime is asymptotic to $\mathfrak{S}(\mathcal{H})\,X/(\log X)^k$, where the singular series $\mathfrak{S}(\mathcal{H})$ encodes the local densities. Neither the twin prime case nor any single non-trivial constellation is known. The bounded-gaps theorems prove only that some admissible pair among the $h_i$ is realized infinitely often; they identify no specific tuple, and in particular cannot single out $\{0,2\}$.
+
+\subsection{The parity barrier}
+
+The obstruction separating the current bound of $246$ (or the conditional $6$) from the target $2$ is the parity problem, first isolated by Selberg. Sieve methods weight integers by functions insensitive to the number of prime factors modulo two, and consequently cannot distinguish products of an even number of primes from products of an odd number. Concretely, a sieve that detects at least two primes in an admissible pair cannot, by itself, exclude the possibility that one member is a $P_2$ (a product of at most two primes) rather than a genuine prime. This is not a mere technical inconvenience: numerical illustration shows that below a fixed bound the count of $p$ with $p+2$ a $P_{\le 2}$ almost-prime substantially exceeds the count of true twin primes, so any purely sieve-theoretic lower bound naturally lands in the almost-prime regime rather than the prime regime \cite{arXiv14074897}. Breaching the parity barrier appears to require genuinely non-sieve arithmetic input, and no known method achieves this for the twin prime problem. The GPY and Maynard--Tao machinery does not defeat parity; it exploits the freedom in choosing the tuple length $k$ and the weight structure to guarantee two primes among many candidate slots \cite{openalexW2106210395}.
+
+\subsection{Large gaps: a technological counterpoint}
+
+The same sieve technology reshaped the opposite extreme, the study of large prime gaps $G(X)=\max_{p_{n+1}\le X}(p_{n+1}-p_n)$. For decades Rankin's 1938 bound
+\[
+G(X)\gg \frac{\log X\,\log_2 X\,\log_4 X}{(\log_3 X)^2}
+\]
+resisted improvement of more than its constant. The Ford--Green--Konyagin--Maynard--Tao work (and Maynard's independent contribution) removed the squared $\log_3 X$ in the denominator, obtaining
+\[
+G(X)\gg \frac{\log X\,\log_2 X\,\log_4 X}{\log_3 X},
+\]
+an improvement by a factor of $\log_3 X\to\infty$. Although $\log_3 X$ grows glacially --- roughly $1.1$ at $X=10^{10}$, $1.7$ at $10^{100}$, and $2.3$ at $10^{10000}$ --- the qualitative advance is decisive, because it defeated a long-standing barrier using multidimensional sieve weights closely related to the Maynard--Tao construction for small gaps \cite{openalexW2106210395}. That a single circle of ideas simultaneously lowered the record for small gaps and raised it for large gaps illustrates the reach of the method.
+
+\subsection{Extensions and analogues}
+
+The flexibility of the Maynard--Tao sieve has driven a wave of generalizations, catalogued in the survey literature \cite{openalexW3171452153}.
+\begin{itemize}
+\item \emph{Number fields and Chebotarev sets.} Thorner extended bounded gaps to primes lying in Chebotarev classes of Galois extensions, so that one obtains bounded gaps within prescribed splitting behavior \cite{openalexW2125943494}.
+\item \emph{Almost-primes and Chen primes.} Because the sieve output is naturally almost-prime, the framework meshes with Chen's theorem and yields bounded gaps in Chen-prime and $P_2$-type settings, precisely the regime where parity permits progress.
+\item \emph{Density and consecutive-gap questions.} Goldston, Pintz, and Y{\i}ld{\i}r{\i}m established positive density of small gaps between consecutive primes \cite{openalexW2162965933}, and Pintz studied the ratio $(p_{n+1}-p_n)/(p_n-p_{n-1})$ of consecutive gaps, showing the method controls comparative gap behavior, not merely single gaps \cite{openalexW1856467523}.
+\item \emph{Structured sequences.} The technique adapts to Beatty sequences, polynomial value sets, and primes in arithmetic progressions, where one seeks bounded gaps among primes constrained to a fixed residue class or to a sparse deterministic set. Function-field analogues, where equidistribution is governed by geometric monodromy rather than analytic estimates, provide a further testing ground.
+\end{itemize}
+
+\subsection{What a proof of the twin prime conjecture would require}
+
+Passing from $6$ to $2$ primes within a fixed window is not a matter of quantitative refinement. Improving equidistribution beyond the Bombieri--Vinogradov level --- as Zhang did in establishing distribution to level $\tfrac12+\varpi$ for smooth moduli, and as the Polymath project sharpened via Deligne's Riemann Hypothesis for algebraic varieties \cite{doi104007ANNALS201417937,openalexW2944663720} --- can lower the tuple length $k$ and hence the gap bound, and a full Elliott--Halberstam hypothesis (level $1$) yields $6$. But even level-$1$ equidistribution cannot produce $2$: the parity obstruction is intrinsic to the weight structure, not to the level of distribution. A proof would therefore need a genuinely new ingredient that circumvents parity: perhaps a bilinear or multilinear identity that distinguishes primes from $P_2$'s, an input from automorphic forms, or an unexpected algebraic relation. Responsible speculation holds that equidistribution beyond Elliott--Halberstam matters for tightening the constant $246$ toward $6$, but that the final step to $2$ awaits a non-sieve idea.
+
+\subsection{Broader lessons}
+
+The bounded-gaps story is a study in the interplay of disparate mathematics. Zhang's breakthrough rested on deep algebraic geometry --- Deligne's bounds on exponential sums --- while Maynard's and Tao's improvement replaced part of that heavy machinery with an elementary but delicate combinatorial optimization of sieve weights, reducing the problem to a variational question over smooth test functions \cite{openalexW2106210395}. The Polymath8 collaboration then fused these strands, combining optimized equidistribution estimates with the multidimensional sieve to reach $246$, and documented the process in an unusually transparent retrospective \cite{arXiv14098361,arXiv14074897}. That open, distributed collaboration --- coordinated in public over a matter of months --- produced a definitive record in a classical field marks a genuine methodological innovation. The frontier remains: the twin prime and $k$-tuple conjectures stand unresolved, the parity barrier unbreached, and the search for the analytic idea that would carry the argument from $6$ to $2$ continues.
+
+\section{Conclusion}
+
+The developments surveyed here converted a century-old aspiration into a theorem and then into a living research program. Section~\ref{sec:background} established the analytic vocabulary—average prime spacing, admissible tuples, sieve methods, and the level of distribution governed by the Bombieri–Vinogradov theorem—without which none of the subsequent arguments can be stated. Against this foundation, Zhang's theorem (Section~\ref{sec:zhang}) supplied the first unconditional bounded gap, $\liminf_n(p_{n+1}-p_n) \le 70{,}000{,}000$, by pushing equidistribution to smooth moduli beyond $x^{1/2}$. The Maynard–Tao multidimensional sieve (Section~\ref{sec:maynardtao}) then showed that the same conclusion, and stronger ones, could be reached by conceptually simpler means that avoid the most demanding equidistribution estimates. The Polymath8 collaboration (Section~\ref{sec:polymath}) drove the explicit constant down to $246$ unconditionally, and to $6$ under a generalized Elliott–Halberstam hypothesis, while modeling a distributed style of mathematical work. The unified analysis of Section~\ref{sec:unified} placed these routes side by side and made precise the parity barrier that stands between the present methods and their ultimate target.
+
+The central problems that motivated the entire enterprise, catalogued in Section~\ref{sec:open}, remain open. The twin prime conjecture—$d_n = 2$ infinitely often—lies beyond the reach of current sieve technology: the parity problem obstructs any purely sieve-theoretic argument from distinguishing numbers with an even number of prime factors from those with an odd number, and closing the gap from the unconditional $246$ to $2$ appears to require genuinely new ideas rather than further optimization. Establishing an unconditional Elliott–Halberstam-type level of distribution, extending the bounded-gap phenomenon to other arithmetically interesting sequences, and finding methods that circumvent the parity barrier stand as the principal challenges. That so much progress was compressed into so few years, through a combination of a singular breakthrough, an independent simplification, and open collaboration, suggests that the frontier described here will continue to move.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

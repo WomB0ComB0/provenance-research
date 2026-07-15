@@ -281,6 +281,8 @@ python paper.py --sections 8 --depth 2 "The growth of the Mertens function"
 python paper.py --resume runs/paper-2                                # finish a stopped run
 ```
 
+> **See a real one:** [`examples/bounded-gaps-primes/`](examples/bounded-gaps-primes/) is a full ~7,770-word paper this pipeline generated (Opus 4.8 + a Gemini cross-check), with the compiled PDF — **and an honest account of the real mathematical errors its own review layers caught in that draft.** That contradiction-catching, not "trustworthy math," is the point.
+
 ```mermaid
 flowchart TB
     T(["Topic"]):::in --> O["outline.py<br/>title · abstract · sections (each a research brief)"]:::e
