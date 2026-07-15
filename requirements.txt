@@ -1,0 +1,22 @@
+anthropic>=0.40
+cryptography>=42
+numpy>=1.26          # vector math for the local source library (store.py)
+
+# Local embeddings for the vector library — ONNX model, no API key, offline
+# after first download. If absent, the swarm falls back to hash embeddings.
+fastembed>=0.3
+
+# Used by the code workers write via run_python (symbolic / high-precision /
+# numeric verification). Recommended for math/deeptech research.
+sympy>=1.12
+mpmath>=1.3
+
+# Literature providers (arXiv, OpenAlex, Semantic Scholar) use only the stdlib.
+# OpenAlex + arXiv need no key; set S2_API_KEY for higher Semantic Scholar limits.
+
+# Optional, for ingest.py to RAG over your own PDFs (txt/md need nothing):
+pypdf>=4.0
+
+# Long papers (paper.py) emit LaTeX. To compile to PDF, install a TeX toolchain
+# (latexmk or pdflatex); without one, the .tex/.bib are still produced for
+# post-production (e.g. Overleaf). Not a Python dependency.

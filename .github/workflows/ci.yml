@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # Job name "required" matches the branch-protection status check
+  # (default-branch-baseline) requires a status check named "required" on main.
+  required:
+    name: required
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Lint (ruff)
+        run: ruff check research_agent/ tests/ *.py
+      - name: Format check (ruff)
+        run: ruff format --check research_agent/ tests/ *.py
+      - name: Tests
+        run: python -m pytest
+      - name: Offline smoke (mock pipeline - no key, no network)
+        run: |
+          python swarm.py --mock "Is the sum of the first n odd numbers n^2?"
+          python paper.py --mock "A short survey" --sections 2 --breadth 2 --depth 1 --section-workers 2

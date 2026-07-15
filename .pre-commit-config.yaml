@@ -1,0 +1,9 @@
+# Run on commit:  pip install pre-commit && pre-commit install
+# Refresh hook versions:  pre-commit autoupdate
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.17
+    hooks:
+      - id: ruff          # lint (autofix)
+        args: [--fix]
+      - id: ruff-format   # format
